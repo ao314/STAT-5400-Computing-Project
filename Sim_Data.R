@@ -42,38 +42,17 @@ Sim_Data_Dep <- function(m, p_null, L, rho=0.1, B=20000) {
 
 
 
-split_n <- function(n, type = c("c", "i", "d"), d = 1, k = 4) {
+split_n <- function(n, type = c("c", "i", "d"), k = 4) {
   type <- match.arg(type)
-  stopifnot(n >= 0, k >= 1, d >= 0)
-
-  idx <- 0:(k - 1)
-
-  # constant split = step of 0
-  if (type == "c") d <- 0
-
-  # offsets from the base size: increasing 0..k-1, decreasing k-1..0
-  offsets <- if (type == "d") rev(idx) else idx
-
-  # if the step is too steep for n, reduce it until every group gets >= 1
-  # (d = 0 is always allowed, so this always terminates)
-  # d_req <- d
-  while (d > 0 && (n - d * sum(idx)) %/% k < 1) d <- d - 1
-  # if (d < d_req) warning("step reduced from ", d_req, " to ", d, " so n fits into ", k, " groups")
-
-  # base size after removing the step pattern, rounded down
-  a     <- (n - d * sum(idx)) %/% k
-  sizes <- a + d * offsets
-
-  # remainder (always < k): one extra unit per group
-  r <- n - sum(sizes)
+  w <- switch(type, c = rep(1, k), i = 1:k, d = k:1)   # relative group sizes
+  sizes <- floor(n * w / sum(w))
+  r <- n - sum(sizes)                                   # leftover (< k)
   if (r > 0) {
-    pos <- if (type == "i") (k - r + 1):k else seq_len(r)
+    pos <- k:(k - r + 1)                                # strongest groups first
     sizes[pos] <- sizes[pos] + 1
   }
-
   sizes
 }
-
 set.seed(5400)
 total_tests <- c(4, 8, 16, 32, 64)
 L <- c(5, 10)
